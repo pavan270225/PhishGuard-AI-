@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard AI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="popup">
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+      <svg width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5"/>
+        <path d="M2 12l10 5 10-5"/>
+      </svg>
+      <h1>PhishGuard AI</h1>
+    </div>
+    <p class="subtitle">Scan the current tab for phishing threats</p>
+
+    <button class="btn btn-primary" id="btnScan">Scan current page</button>
+
+    <div id="result" class="card" style="display:none;">
+      <h2>Result</h2>
+      <span id="verdictBadge" class="verdict">—</span>
+      <div class="risk" id="riskScore">—%</div>
+      <p class="muted" id="riskLabel">Risk score</p>
+    </div>
+
+    <div id="recent" style="margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>Recent detections</h2>
+        <button class="btn-clear" id="btnClear">Clear</button>
+      </div>
+      <ul class="list" id="detectionsList"></ul>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
