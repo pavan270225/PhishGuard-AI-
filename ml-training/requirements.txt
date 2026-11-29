@@ -1,0 +1,25 @@
+# PhishGuard AI - ML Training Requirements
+
+# Core ML
+scikit-learn==1.5.0
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.13.0
+joblib==1.4.2
+
+# Data processing
+tqdm==4.66.4
+
+# SHAP for explainability
+shap==0.44.1
+
+# ONNX export (optional)
+# skl2onnx==1.16.1
+# onnxruntime==1.18.0
+
+# Visualization (optional)
+# matplotlib==3.9.0
+# seaborn==0.13.2
+
+# For downloading datasets
+requests==2.31.0
