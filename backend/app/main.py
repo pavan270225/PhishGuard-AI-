@@ -47,6 +47,8 @@ app.add_middleware(SecurityHeadersMiddleware)
 
 
 # --- Rate limiting middleware (in-memory, per-IP) ---
+# NOTE: This is in-memory and does NOT work across multiple worker processes.
+# For production multi-worker deployments, replace with Redis-backed rate limiting.
 EXEMPT_PATHS = {"/health", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
 
 

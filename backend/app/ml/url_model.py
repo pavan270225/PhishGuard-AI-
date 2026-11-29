@@ -79,7 +79,10 @@ class URLPhishingModel:
             feature_contributions: dict of feature_name -> contribution score
         """
         if not self.is_loaded or self.model is None:
-            return 0, 0.0, {}
+            raise RuntimeError(
+                "ML model not loaded — ensure models/url_rf.pkl exists and the "
+                "app startup loaded it successfully."
+            )
 
         # Extract features
         feats = extract_url_features(url)

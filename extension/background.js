@@ -1,7 +1,7 @@
 // background.js — PhishGuard AI extension service worker (Manifest V3)
 // Auto-scans navigated URLs against the backend API and surfaces threats.
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = "http://localhost:8000"; // TODO: make configurable (chrome.storage or manifest) for non-localhost deployments
 const STORAGE_KEY = "pg_detections";
 const MAX_DETECTIONS = 50;
 

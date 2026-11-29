@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
     # --- Database ---
-    DATABASE_URL: str = "postgresql+psycopg2://phishguard:phishguard_dev@localhost:5432/phishguard"
+    DATABASE_URL: str = "sqlite:///./phishguard.db"
 
     # --- CORS ---
     # Specific origins only. Never ["*"] together with allow_credentials=True.
@@ -47,14 +47,12 @@ class Settings(BaseSettings):
         env_file_encoding = "utf-8"
 
     @validator("SECRET_KEY", pre=True, always=True)
-    def _default_secret_key(cls, v):
+    def _require_secret_key(cls, v):
         if not v:
-            warnings.warn(
-                "SECRET_KEY not set — generating a temporary dev key. "
-                "Set SECRET_KEY in .env for production.",
-                RuntimeWarning,
+            raise ValueError(
+                "SECRET_KEY is required — set SECRET_KEY in .env for production. "
+                "A random per-restart key invalidates all sessions."
             )
-            return secrets.token_urlsafe(32)
         return v
 
     @validator("CORS_ORIGINS", pre=True)

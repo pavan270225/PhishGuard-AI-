@@ -65,7 +65,7 @@ def _detect_logos(text: str):
     text_lower = text.lower()
     found = []
     for brand in BRAND_NAMES:
-        if brand in text_lower:
+        if re.search(r'\b' + re.escape(brand) + r'\b', text_lower):
             found.append({'name': brand, 'confidence': 0.6})
     return found
 

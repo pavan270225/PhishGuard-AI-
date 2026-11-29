@@ -15,7 +15,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.database import SessionLocal
+from app.database import SessionLocal, get_db
 from app.models.user import User
 
 
@@ -57,15 +57,6 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return pwd_hash.hex() == hash_hex
     except (ValueError, AttributeError):
         return False
-
-
-def get_db():
-    """Dependency to get a database session."""
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 def get_current_user(

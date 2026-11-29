@@ -10,6 +10,9 @@ from fastapi import APIRouter, HTTPException
 from app.schemas.detection import URLAnalysisRequest, URLAnalysisResponse
 from app.ml.url_model import url_model
 from app.ml.virustotal import VirusTotalClient
+from app.database import SessionLocal
+from app.models.detection import Detection
+import json
 
 router = APIRouter()
 vt_client = VirusTotalClient()
@@ -74,6 +77,26 @@ async def analyze_url(request: URLAnalysisRequest):
             explanation_parts.append(f"{feat_name} {direction} risk")
 
     explanation = "; ".join(explanation_parts) if explanation_parts else "No significant risk indicators"
+
+    # Save detection to database
+    db = SessionLocal()
+    try:
+        detection = Detection(
+            url=url,
+            module="url",
+            verdict=verdict,
+            risk_score=round(probability, 4),
+            confidence=round(abs(probability - 0.5) * 2, 4),
+            features=json.dumps(dict(sorted_contribs)),
+            source_ip=None,
+            user_agent=None,
+        )
+        db.add(detection)
+        db.commit()
+    except Exception:
+        db.rollback()
+    finally:
+        db.close()
 
     return URLAnalysisResponse(
         url=url,
