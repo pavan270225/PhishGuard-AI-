@@ -8,6 +8,9 @@ import hmac
 import io
 import logging
 import os
+import sqlite3
+import time
+from contextlib import contextmanager
 from typing import Optional, List
 from urllib.parse import urlparse
 
@@ -45,6 +48,49 @@ from email_analyzer import router as email_analyzer_router
 # ML_AVAILABLE and model_server are initialized at startup
 
 EXTENSION_ID = os.getenv("EXTENSION_ID", "")  # Set to your extension ID in production
+
+# Database configuration
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./phishguard_history.db")
+DB_PATH = DATABASE_URL.replace("sqlite:///", "")
+
+# Database initialization
+@contextmanager
+def get_db():
+    """Get database connection with row factory"""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+def init_db():
+    """Initialize database tables"""
+    with get_db() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS scan_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_id TEXT UNIQUE NOT NULL,
+                url TEXT NOT NULL,
+                raw_text TEXT,
+                verdict TEXT NOT NULL,
+                risk_score INTEGER NOT NULL,
+                flags TEXT NOT NULL,  -- JSON string
+                source TEXT NOT NULL,  -- 'camera', 'upload', 'paste'
+                timestamp INTEGER NOT NULL,
+                created_at REAL DEFAULT (strftime('%s', 'now'))
+            )
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_scan_history_timestamp
+            ON scan_history(timestamp DESC)
+        """)
+        conn.commit()
+
+
+# Initialize database on startup
+init_db()
 
 app = FastAPI(
     title="PhishGuard AI Backend",
@@ -231,29 +277,6 @@ def decode_qr_opencv(image: np.ndarray, try_harder: bool = False) -> List[dict]:
 
     return unique
 
-# analyze_url_heuristics, follow_redirects, calculate_entropy, has_mixed_scripts, is_official_domain
-# imported from shared.heuristics
-
-    # Generate summary
-    critical = sum(1 for f in flags if f.severity == "critical")
-    high = sum(1 for f in flags if f.severity == "high")
-
-    if critical > 0:
-        summary = f"{critical} critical issue{'s' if critical > 1 else ''} detected"
-    elif high > 0:
-        summary = f"{high} high-risk issue{'s' if high > 1 else ''} detected"
-    elif flags:
-        summary = f"{len(flags)} suspicious indicator{'s' if len(flags) > 1 else ''} found"
-    else:
-        summary = "No suspicious indicators detected"
-
-    return QRHeuristicResult(
-        flags=flags,
-        riskScore=risk_score,
-        verdict=verdict,
-        summary=summary
-    )
-
 # ============================================
 # API Endpoints
 # ============================================
@@ -358,13 +381,59 @@ async def analyze_qr(request: AnalyzeRequest, api_key: str = Depends(require_aut
 
 @app.get("/qr/history")
 async def get_history(limit: int = 50, api_key: str = Depends(require_auth)):
-    """Get scan history (placeholder - would use database)"""
-    return {"entries": [], "message": "History endpoint - implement with database"}
+    """Get scan history from database"""
+    with get_db() as conn:
+        cursor = conn.execute(
+            "SELECT scan_id, url, raw_text, verdict, risk_score, flags, source, timestamp FROM scan_history ORDER BY timestamp DESC LIMIT ?",
+            (limit,)
+        )
+        rows = cursor.fetchall()
+        entries = []
+        for row in rows:
+            import json
+            entries.append({
+                "scanId": row["scan_id"],
+                "url": row["url"],
+                "rawText": row["raw_text"],
+                "verdict": row["verdict"],
+                "riskScore": row["risk_score"],
+                "flags": json.loads(row["flags"]),
+                "source": row["source"],
+                "timestamp": row["timestamp"],
+            })
+        return {"entries": entries}
+
 
 @app.post("/qr/history/sync")
 async def sync_history(entries: List[dict], api_key: str = Depends(require_auth)):
-    """Sync history from extension (placeholder)"""
-    return {"success": True, "synced": len(entries), "message": "History sync - implement with database"}
+    """Sync history from extension to database"""
+    import json
+    import uuid
+    synced = 0
+    with get_db() as conn:
+        for entry in entries:
+            try:
+                scan_id = entry.get("scanId") or str(uuid.uuid4())
+                conn.execute(
+                    """INSERT OR REPLACE INTO scan_history
+                       (scan_id, url, raw_text, verdict, risk_score, flags, source, timestamp)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        scan_id,
+                        entry.get("url", ""),
+                        entry.get("rawText", entry.get("url", "")),
+                        entry.get("verdict", "safe"),
+                        entry.get("riskScore", 0),
+                        json.dumps(entry.get("flags", [])),
+                        entry.get("source", "extension"),
+                        entry.get("timestamp", int(time.time() * 1000)),
+                    )
+                )
+                synced += 1
+            except Exception as e:
+                logger.warning(f"Failed to sync history entry: {e}")
+        conn.commit()
+    return {"success": True, "synced": synced}
 
 # ============================================
 # Module 1 Integration Endpoint (URL Analyzer)
