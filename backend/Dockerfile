@@ -41,6 +41,7 @@ COPY --from=builder /install /usr/local
 COPY main.py .
 COPY email_analyzer.py .
 COPY inference.py .
+COPY shared/ ./shared/
 
 # Create non-root user
 RUN useradd --create-home --shell /bin/bash app && chown -R app:app /app
