@@ -42,9 +42,6 @@ jobs:
   extension-tests:
     name: Extension Tests
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./extension
     steps:
       - uses: actions/checkout@v4
 
@@ -56,17 +53,16 @@ jobs:
           cache-dependency-path: extension/package-lock.json
 
       - name: Install dependencies
+        working-directory: ./extension
         run: npm ci
 
       - name: Run extension tests
+        working-directory: ./extension
         run: npm test
 
   webapp-tests:
     name: WebApp Tests
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./webapp
     steps:
       - uses: actions/checkout@v4
 
@@ -78,9 +74,11 @@ jobs:
           cache-dependency-path: webapp/package-lock.json
 
       - name: Install dependencies
+        working-directory: ./webapp
         run: npm ci
 
       - name: Run webapp tests
+        working-directory: ./webapp
         run: npm test
 
   docker-build:
