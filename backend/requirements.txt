@@ -1,0 +1,33 @@
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+pydantic==2.7.4
+pydantic-settings==2.3.3
+python-multipart==0.0.9
+pyzbar==0.1.9
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+pillow==10.3.0
+requests==2.31.0
+httpx==0.27.0
+python-dotenv==1.0.1
+
+# ML Training & Inference
+scikit-learn==1.5.0
+pandas==2.2.2
+joblib==1.4.2
+scipy==1.13.0
+
+# SHAP for explainability
+shap==0.44.1
+
+# OCR for email analyzer
+pytesseract==0.3.10
+
+# ONNX export (optional)
+# skl2onnx==1.16.1
+# onnxruntime==1.18.0
+
+# Testing
+pytest==8.2.2
+pytest-asyncio==0.23.3
+httpx==0.27.0
