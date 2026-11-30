@@ -30,6 +30,23 @@ class QRAnalysisResponse(BaseModel):
     qr_heuristics: Dict[str, Any]
 
 
+class QRDecodeRequest(BaseModel):
+    imageBase64: str
+
+
+class QRDecodeResponse(BaseModel):
+    decoded_url: Optional[str] = None
+    success: bool = False
+
+
+class QRHistoryEntry(BaseModel):
+    url: Optional[str] = None
+    module: str = "qr"
+    verdict: str = "safe"
+    risk_score: float = 0.0
+    confidence: float = 0.0
+
+
 class EmailAnalysisRequest(BaseModel):
     image_url: Optional[str] = None
     text: Optional[str] = None

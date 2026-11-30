@@ -28,7 +28,10 @@ build/
 data/urls/phishing/*.csv
 data/urls/phishing/*.txt
 data/urls/legitimate/*.csv
-models/*.pkl
+*.db
+*.sqlite
+*.sqlite3
+models/
 
 # Docker
 .dockerignore

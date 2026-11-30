@@ -10,10 +10,25 @@ os.environ["DATABASE_URL"] = "sqlite:///./phishguard.db"
 
 from app.main import app
 from app.ml.url_model import url_model
+from app.ml.feature_extraction import shannon_entropy, count_special_chars, extract_url_features
 
 client = TestClient(app)
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+TEST_USER = {"username": "tester", "email": "tester@example.com", "password": "StrongPass123!"}
+
+
+@pytest.fixture(scope="module")
+def auth_headers():
+    """Register and log in a test user, return bearer headers."""
+    client.post("/api/auth/register", json=TEST_USER)
+    resp = client.post(
+        "/api/auth/login",
+        json={"username": TEST_USER["username"], "password": TEST_USER["password"]},
+    )
+    token = resp.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -47,8 +62,10 @@ class TestUrlAnalyzer:
         assert data["module"] == "url-analyzer"
         assert data["status"] == "ready"
 
-    def test_analyze_safe_url(self):
-        response = client.post("/api/urls/analyze", json={"url": "https://example.com"})
+    def test_analyze_safe_url(self, auth_headers):
+        response = client.post(
+            "/api/urls/analyze", json={"url": "https://example.com"}, headers=auth_headers
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["url"] == "https://example.com"
@@ -58,8 +75,8 @@ class TestUrlAnalyzer:
         assert "features" in data
         assert "explanation" in data
 
-    def test_analyze_requires_url(self):
-        response = client.post("/api/urls/analyze", json={"url": ""})
+    def test_analyze_requires_url(self, auth_headers):
+        response = client.post("/api/urls/analyze", json={"url": ""}, headers=auth_headers)
         assert response.status_code == 400
 
 
@@ -71,17 +88,19 @@ class TestQrScanner:
         assert data["module"] == "qr-scanner"
         assert data["status"] == "ready"
 
-    def test_analyze_qr_with_decoded_url(self):
+    def test_analyze_qr_with_decoded_url(self, auth_headers):
         response = client.post(
-            "/api/qr/analyze", json={"decoded_url": "https://example.com"}
+            "/api/qr/analyze",
+            json={"decoded_url": "https://example.com"},
+            headers=auth_headers,
         )
         assert response.status_code == 200
         data = response.json()
         assert data["decoded_url"] == "https://example.com"
         assert data["verdict"] in ("safe", "suspicious", "phishing")
 
-    def test_analyze_qr_missing_payload(self):
-        response = client.post("/api/qr/analyze", json={})
+    def test_analyze_qr_missing_payload(self, auth_headers):
+        response = client.post("/api/qr/analyze", json={}, headers=auth_headers)
         assert response.status_code == 400
 
 
@@ -93,9 +112,11 @@ class TestEmailAnalyzer:
         assert data["module"] == "email-analyzer"
         assert data["status"] == "ready"
 
-    def test_analyze_email_text(self):
+    def test_analyze_email_text(self, auth_headers):
         response = client.post(
-            "/api/email/analyze", json={"text": "Hello, this is a normal message."}
+            "/api/email/analyze",
+            json={"text": "Hello, this is a normal message."},
+            headers=auth_headers,
         )
         assert response.status_code == 200
         data = response.json()
@@ -104,8 +125,8 @@ class TestEmailAnalyzer:
         assert isinstance(data["detected_urls"], list)
         assert isinstance(data["urgency_indicators"], list)
 
-    def test_analyze_email_requires_input(self):
-        response = client.post("/api/email/analyze", json={})
+    def test_analyze_email_requires_input(self, auth_headers):
+        response = client.post("/api/email/analyze", json={}, headers=auth_headers)
         assert response.status_code == 400
 
 
@@ -118,3 +139,22 @@ class TestIncidents:
     def test_list_detections_requires_auth(self):
         response = client.get("/api/incidents/")
         assert response.status_code in (401, 403)
+
+
+class TestFeatureExtraction:
+    def test_shannon_entropy_empty_string_is_zero(self):
+        assert shannon_entropy("") == 0.0
+
+    def test_shannon_entropy_uniform_string_is_zero(self):
+        assert shannon_entropy("aaaa") == 0.0
+
+    def test_count_special_chars_plain_text(self):
+        assert count_special_chars("helloworld") == 0
+
+    def test_count_special_chars_counts_symbols(self):
+        assert count_special_chars("a@b!c#") == 3
+
+    def test_extract_url_features_has_55_keys(self):
+        features = extract_url_features("https://example.com")
+        assert isinstance(features, dict)
+        assert len(features) == 55

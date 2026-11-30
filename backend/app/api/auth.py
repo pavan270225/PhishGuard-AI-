@@ -1,7 +1,13 @@
 """Authentication routes: register, login, current user."""
+from datetime import datetime, timezone
+
+import jwt
+from jwt.exceptions import PyJWTError
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import (
     create_access_token,
     get_password_hash,
@@ -9,7 +15,9 @@ from app.core.security import (
     get_current_user,
     get_db,
     require_role,
+    oauth2_scheme,
 )
+from app.models.blocklist import TokenBlocklist
 from app.models.user import User
 from pydantic import BaseModel
 
@@ -90,6 +98,33 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 def read_me(current_user: User = Depends(get_current_user)):
     """Return the currently authenticated user."""
     return current_user
+
+
+@router.post("/revoke")
+def revoke_token(
+    credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+):
+    """Revoke the current bearer JWT by blocklisting its JTI."""
+    token = credentials.credentials
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        jti = payload.get("jti")
+        exp = payload.get("exp")
+    except PyJWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if jti:
+        block = TokenBlocklist(
+            jti=jti,
+            exp=datetime.fromtimestamp(exp, tz=timezone.utc) if exp else None,
+        )
+        db.add(block)
+        db.commit()
+    return {"message": "token revoked"}
 
 
 @router.get("/admin-only")

@@ -27,8 +27,8 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg2://phishguard:phishguard_dev@postgres:5432/phishguard
       VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
-      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
-      DEBUG: "true"
+      SECRET_KEY: ${SECRET_KEY}
+      DEBUG: ${DEBUG:-false}
     ports:
       - "8000:8000"
     volumes:

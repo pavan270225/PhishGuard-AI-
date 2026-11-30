@@ -14,7 +14,6 @@ module.exports = (env, argv) => {
     devtool: isProduction ? false : 'inline-source-map',
 
     entry: {
-      'background/background': './src/background/background.ts',
       'popup/popup': './popup/popup.ts',
       'content/content': './src/content/content.ts',
     },

@@ -6,12 +6,14 @@ Endpoints:
     GET  /api/urls/health    — Module health check
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends, status
 from app.schemas.detection import URLAnalysisRequest, URLAnalysisResponse
 from app.ml.url_model import url_model
 from app.ml.virustotal import VirusTotalClient
 from app.database import SessionLocal
 from app.models.detection import Detection
+from app.core.security import get_current_user
+from app.models.user import User
 import json
 
 router = APIRouter()
@@ -19,7 +21,7 @@ vt_client = VirusTotalClient()
 
 
 @router.post("/analyze", response_model=URLAnalysisResponse)
-async def analyze_url(request: URLAnalysisRequest):
+async def analyze_url(request: URLAnalysisRequest, current_user: User = Depends(get_current_user)):
     """Analyze a URL for phishing risk with explainable AI."""
     url = request.url.strip()
 
@@ -39,7 +41,13 @@ async def analyze_url(request: URLAnalysisRequest):
         url = 'https://' + url
 
     # ML prediction
-    prediction, probability, contributions = url_model.predict(url)
+    try:
+        prediction, probability, contributions = url_model.predict(url)
+    except RuntimeError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="ML model not loaded — train or place models/url_rf.pkl and restart.",
+        )
 
     # Determine verdict
     if probability >= 0.7:

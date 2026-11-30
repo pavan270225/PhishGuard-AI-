@@ -11,10 +11,12 @@ from io import BytesIO
 
 import pytesseract
 import requests
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from PIL import Image
 
 from app.core.config import settings
+from app.core.security import get_current_user
+from app.models.user import User
 from app.schemas.detection import EmailAnalysisRequest, EmailAnalysisResponse
 from app.ml.url_model import url_model
 
@@ -102,7 +104,7 @@ def _score(text: str, urls):
 
 
 @router.post("/analyze", response_model=EmailAnalysisResponse)
-async def analyze_email(request: EmailAnalysisRequest):
+async def analyze_email(request: EmailAnalysisRequest, current_user: User = Depends(get_current_user)):
     """Analyze an email (screenshot or raw text) for phishing indicators."""
     extracted_text = ''
 

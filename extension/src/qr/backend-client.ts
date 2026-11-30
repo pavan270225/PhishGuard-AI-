@@ -53,7 +53,7 @@ export class BackendClient {
       options,
     };
 
-    return this.request<BackendDecodeResponse>('/qr/decode', request);
+    return this.request<BackendDecodeResponse>('/api/qr/decode', request);
   }
 
   /**
@@ -67,21 +67,21 @@ export class BackendClient {
       ...options,
     };
 
-    return this.request<BackendAnalyzeResponse>('/qr/analyze', request);
+    return this.request<BackendAnalyzeResponse>('/api/qr/analyze', request);
   }
 
   /**
    * Get scan history from backend
    */
   async getHistory(limit: number = 50): Promise<unknown> {
-    return this.request(`${this.baseUrl}/qr/history?limit=${limit}`, { method: 'GET' });
+    return this.request(`${this.baseUrl}/api/qr/history?limit=${limit}`, { method: 'GET' });
   }
 
   /**
    * Sync local history to backend
    */
   async syncHistory(entries: unknown[]): Promise<unknown> {
-    return this.request(`${this.baseUrl}/qr/history/sync`, {
+    return this.request(`${this.baseUrl}/api/qr/history/sync`, {
       method: 'POST',
       body: JSON.stringify({ entries }),
     });

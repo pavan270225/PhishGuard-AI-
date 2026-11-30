@@ -5,13 +5,26 @@ decoded URL through the URL phishing model. Accepts either an already-decoded
 payload or a URL to a QR-code image which is downloaded and decoded.
 """
 
+import base64
 import cv2
 import numpy as np
 import requests
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.schemas.detection import QRAnalysisRequest, QRAnalysisResponse
+from app.core.security import get_current_user
+from app.models.user import User
+from app.models.detection import Detection
+from app.database import get_db
+from app.schemas.detection import (
+    QRAnalysisRequest,
+    QRAnalysisResponse,
+    QRDecodeRequest,
+    QRDecodeResponse,
+    QRHistoryEntry,
+    DetectionResponse,
+)
 from app.ml.url_model import url_model
 
 router = APIRouter()
@@ -51,7 +64,7 @@ def _verdict_from_probability(probability: float) -> str:
 
 
 @router.post("/analyze", response_model=QRAnalysisResponse)
-async def analyze_qr(request: QRAnalysisRequest):
+async def analyze_qr(request: QRAnalysisRequest, current_user: User = Depends(get_current_user)):
     """Analyze a QR code for phishing risk.
 
     Provide either ``decoded_url`` (an already-decoded payload) or
@@ -96,6 +109,55 @@ async def analyze_qr(request: QRAnalysisRequest):
         risk_score=round(probability, 4),
         qr_heuristics=heuristics,
     )
+
+
+@router.post("/decode", response_model=QRDecodeResponse)
+async def decode_qr(request: QRDecodeRequest):
+    """Decode a QR code from a base64-encoded image (extension-compatible)."""
+    try:
+        image_data = base64.b64decode(request.imageBase64)
+        buffer = np.frombuffer(image_data, dtype=np.uint8)
+        image = cv2.imdecode(buffer, cv2.IMREAD_COLOR)
+        if image is None:
+            return QRDecodeResponse(success=False)
+        data, _points, _straight = _qr_detector.detectAndDecode(image)
+        return QRDecodeResponse(decoded_url=data or None, success=bool(data))
+    except Exception:
+        return QRDecodeResponse(success=False)
+
+
+@router.get("/history", response_model=list[DetectionResponse])
+async def qr_history(db: Session = Depends(get_db)):
+    """List QR scan history."""
+    detections = (
+        db.query(Detection)
+        .filter(Detection.module == "qr")
+        .order_by(Detection.created_at.desc())
+        .limit(100)
+        .all()
+    )
+    return detections
+
+
+@router.post("/history/sync")
+async def qr_history_sync(
+    entries: list[QRHistoryEntry],
+    db: Session = Depends(get_db),
+):
+    """Sync QR scan history entries from the extension."""
+    count = 0
+    for entry in entries:
+        detection = Detection(
+            url=entry.url,
+            module=entry.module or "qr",
+            verdict=entry.verdict or "safe",
+            risk_score=float(entry.risk_score or 0.0),
+            confidence=float(entry.confidence or 0.0),
+        )
+        db.add(detection)
+        count += 1
+    db.commit()
+    return {"synced": count}
 
 
 @router.get("/health")

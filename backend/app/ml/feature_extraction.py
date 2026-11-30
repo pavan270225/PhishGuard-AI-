@@ -168,9 +168,10 @@ def extract_url_features(url: str) -> Dict[str, Any]:
     features['consecutive_digits'] = len(re.findall(r'\d{2,}', url))
     features['consecutive_hyphens'] = len(re.findall(r'-{2,}', url))
 
-    # Fill remaining features to reach 50+ (padding with computed variants)
+    # Fill remaining features to reach the fixed feature count the model expects
+    FEATURE_COUNT = 55
     feature_count = len(features)
-    for i in range(feature_count, 55):
+    for i in range(feature_count, FEATURE_COUNT):
         features[f'feature_{i}'] = 0
 
     return features

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, List
 import hashlib
 import secrets
+import uuid
 
 import jwt
 from jwt.exceptions import PyJWTError
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.database import SessionLocal, get_db
 from app.models.user import User
+from app.models.blocklist import TokenBlocklist
 
 
 oauth2_scheme = HTTPBearer()
@@ -29,6 +31,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
         expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     to_encode.update({"exp": expire})
+    to_encode.setdefault("jti", str(uuid.uuid4()))
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
@@ -68,10 +71,17 @@ def get_current_user(
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         username: Optional[str] = payload.get("sub")
+        jti: Optional[str] = payload.get("jti")
         if username is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid authentication credentials",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if jti and db.query(TokenBlocklist).filter(TokenBlocklist.jti == jti).first():
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token revoked",
                 headers={"WWW-Authenticate": "Bearer"},
             )
     except PyJWTError:
