@@ -40,6 +40,10 @@ jobs:
       - name: Run backend tests
         run: |
           python -m pytest tests/ -v
+        env:
+          TESTING: "true"
+          SECRET_KEY: "test-secret-key-for-ci"
+          DEBUG: "true"
 
   extension-tests:
     name: Extension Tests
