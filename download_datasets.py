@@ -19,7 +19,9 @@ Output structure:
 import argparse
 import csv
 import os
+import shutil
 import sys
+import zipfile
 from pathlib import Path
 from urllib.request import urlretrieve
 from urllib.error import URLError, HTTPError
@@ -30,7 +32,7 @@ DATA_DIR = PROJECT_ROOT / "data" / "urls"
 
 # Dataset URLs
 TRANCO_URLS = [
-    "https://tranco-list.eu/download/1M/full",
+    "https://tranco-list.eu/download/daily/top-1m.csv.zip",
     "https://tranco-list.eu/top/1m.csv",
 ]
 PHISHTANK_URL = "https://data.phishtank.com/data/{api_key}/online-valid.csv"
@@ -51,10 +53,24 @@ def download_tranco():
 
     for url in TRANCO_URLS:
         try:
-            urlretrieve(url, output_path)
+            if url.endswith('.zip'):
+                zip_path = DATA_DIR / "legitimate" / "tranco-top-1m.csv.zip"
+                urlretrieve(url, zip_path)
+                # Decompress ZIP
+                with zipfile.ZipFile(zip_path, 'r') as zf:
+                    # Find CSV inside
+                    csv_name = next((n for n in zf.namelist() if n.endswith('.csv')), None)
+                    if csv_name:
+                        zf.extract(csv_name, DATA_DIR / "legitimate")
+                        (DATA_DIR / "legitimate" / csv_name).rename(output_path)
+                    else:
+                        raise ValueError("No CSV found in ZIP")
+                zip_path.unlink()
+            else:
+                urlretrieve(url, output_path)
             print(f"[OK] Tranco downloaded: {output_path} ({output_path.stat().st_size / 1024 / 1024:.1f} MB)")
             return True
-        except (URLError, HTTPError) as e:
+        except (URLError, HTTPError, zipfile.BadZipFile, ValueError) as e:
             print(f"    Failed {url}: {e}")
             continue
 
@@ -92,6 +108,8 @@ def download_openphish():
         print("    OpenPhish may require a subscription now.")
         return False
     return True
+
+
 
 
 def count_lines(path: Path) -> int:
@@ -139,6 +157,7 @@ def main():
     if openphish.exists():
         print(f"Phishing URLs: {count_lines(openphish):,} (OpenPhish)")
 
+    
     print("\nNext step: Run feature extraction and model training (Phase 2)")
 
 

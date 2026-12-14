@@ -11,6 +11,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api import auth, urls, qr, email, incidents
 from app.core.config import settings
+from app.ml.url_model import url_model
 
 
 app = FastAPI(
@@ -91,6 +92,12 @@ async def root():
         "version": "1.0.0",
         "modules": ["url-analyzer", "qr-scanner", "email-analyzer", "admin-dashboard"],
     }
+
+
+# --- Startup: load ML model ---
+@app.on_event("startup")
+async def startup_load_model():
+    url_model.load()
 
 
 # --- Include API routers ---

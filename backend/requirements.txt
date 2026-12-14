@@ -16,8 +16,8 @@ psycopg2-binary==2.9.10
 # ML & Data Processing
 scikit-learn==1.5.2
 pandas==2.2.3
-numpy==1.26.4
-scipy==1.13.1
+numpy==2.4.6
+scipy==1.17.1
 joblib==1.4.2
 
 # Explainable AI
@@ -25,6 +25,7 @@ shap==0.46.0
 
 # Imaging (Pillow kept for potential image handling; OpenCV/pytesseract deferred to Phase 4)
 pillow==10.4.0
+opencv-python-headless==4.10.0.84
 
 # Threat Intelligence
 requests==2.31.0
@@ -33,9 +34,9 @@ requests==2.31.0
 tldextract==5.1.2
 
 # Utilities
-python-dotenv==1.0.1
-pydantic==2.9.2
-pydantic-settings==2.4.0
+python-dotenv==1.2.2
+pydantic==2.14.4
+pydantic-settings==2.16.3
 python-dateutil==2.9.0.post0
 pytesseract==0.3.13
 

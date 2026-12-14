@@ -1,8 +1,10 @@
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
 import { Shield, Link as LinkIcon, Barcode, Mail } from "lucide-react";
 
 export function Dashboard() {
-  const { user, logout } = useOutletContext() as any;
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   const stats = [
     { title: "URLs Analyzed", value: "1,204", icon: <LinkIcon />, color: "text-indigo-600" },
@@ -29,7 +31,7 @@ export function Dashboard() {
           <button
             onClick={() => {
               logout();
-              window.location.href = "/login";
+              navigate("/login");
             }}
             className="text-sm text-slate-500 hover:text-red-600"
           >
